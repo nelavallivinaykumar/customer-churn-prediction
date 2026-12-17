@@ -1,7 +1,8 @@
-"""Train and compare eight churn models, then save the best fitted pipeline.
+"""Serve the dashboard in Streamlit or train eight models from the command line.
 
-Run this script only to rebuild the bundled model. Add --plots for the
-exploratory charts and confusion matrices from the original project.
+Streamlit Cloud can point to this file or directly to app.py.
+For training, install requirements-train.txt and run
+python end_to_end_customer_churn.py. Add --plots for diagnostic charts.
 Original notebook: https://colab.research.google.com/drive/127dHKlMVe-0zp8jwl9cIZr7BCi7eXOL5
 """
 
@@ -12,7 +13,6 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import pandas as pd
 import seaborn as sns
-from lightgbm import LGBMClassifier
 from sklearn.base import clone
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import AdaBoostClassifier, GradientBoostingClassifier, RandomForestClassifier
@@ -27,7 +27,6 @@ from sklearn.pipeline import Pipeline, make_pipeline
 from sklearn.preprocessing import LabelEncoder, OrdinalEncoder, StandardScaler
 from sklearn.svm import SVC
 from sklearn.tree import DecisionTreeClassifier
-from xgboost import XGBClassifier
 
 ROOT = Path(__file__).resolve().parent
 DATA_FILE = ROOT / "customer_churn_dataset.csv"
@@ -57,6 +56,10 @@ def make_preprocessor():
 
 
 def candidate_models():
+    # The bundled Gradient Boosting pipeline only needs scikit-learn at inference.
+    from lightgbm import LGBMClassifier
+    from xgboost import XGBClassifier
+
     return {
         "Logistic Regression": LogisticRegression(max_iter=1000, random_state=42),
         "SVM": SVC(probability=True, random_state=42),
@@ -159,6 +162,14 @@ def main(plots=False):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--plots", action="store_true", help="Show exploratory and evaluation charts.")
-    main(plots=parser.parse_args().plots)
+    from streamlit import runtime
+
+    if runtime.exists():
+        # Execute the dashboard on every Streamlit rerun, including form submissions.
+        from runpy import run_path
+
+        run_path(str(ROOT / "app.py"))
+    else:
+        parser = argparse.ArgumentParser(description=__doc__)
+        parser.add_argument("--plots", action="store_true", help="Show exploratory and evaluation charts.")
+        main(plots=parser.parse_args().plots)
